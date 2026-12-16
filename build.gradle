@@ -1,0 +1,43 @@
+plugins {
+    id 'java'
+    id 'application'
+}
+
+group = 'org.example'
+version = '1.0-SNAPSHOT'
+
+repositories {
+    mavenCentral()
+}
+
+dependencies {
+    testImplementation platform('org.junit:junit-bom:6.0.0')
+    testImplementation 'org.junit.jupiter:junit-jupiter'
+    testRuntimeOnly 'org.junit.platform:junit-platform-launcher'
+}
+
+// Der Vergleich nach Token von javagen beschreibe benutzt den Scanner von javac (Entwurf Beschreibe, 9); seine
+// Pakete exportiert das Modul jdk.compiler nicht.
+def javacExports = ['jdk.compiler/com.sun.tools.javac.parser', 'jdk.compiler/com.sun.tools.javac.util']
+    .collectMany { ['--add-exports', it + '=ALL-UNNAMED'] }
+
+application {
+    applicationName = 'javagen'
+    mainClass = 'org.example.javagen.Main'
+    applicationDefaultJvmArgs = javacExports
+}
+
+tasks.withType(JavaCompile).configureEach {
+    options.encoding = 'UTF-8'
+    options.compilerArgs += javacExports
+}
+
+// Die Rahmen und Kurznamen (muster.gen, typen.gen) liegen unter src/main/resources/generatorFiles/common; die Tests
+// lesen sie als Ressource.
+
+test {
+    useJUnitPlatform()
+    jvmArgs javacExports
+}
+
+apply from: 'gradle/git-hooks.gradle'
